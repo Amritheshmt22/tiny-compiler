@@ -13,7 +13,7 @@ tinyc: $(OBJ)
 	$(CC) $(CFLAGS) -c -o $@ $<
 
 test: tinyc
-	./tests/run_tests.sh
+	sh tests/run_tests.sh
 
 clean:
 	rm -f $(OBJ) tinyc *.s
