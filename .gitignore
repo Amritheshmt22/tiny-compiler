@@ -1,0 +1,4 @@
+tinyc
+*.o
+*.s
+tests/bin/
