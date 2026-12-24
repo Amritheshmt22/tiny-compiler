@@ -65,7 +65,7 @@ source.mc --lexer--> tokens --parser--> AST --codegen--> source.s --cc--> execut
 | `src/parser.c` | 304 | recursive descent, one function per precedence level, so the grammar is readable from the code |
 | `src/codegen.c` | 403 | walks the AST and prints x86-64 assembly; owns the symbol table and stack alignment |
 | `src/main.c` | 100 | driver: read the file, run the stages, invoke `cc` |
-| `tests/run_tests.sh` | | compiles and runs every test, compares output with the `// expect:` lines in the test file |
+| `tests/run_tests.sh` | | compiles and runs every test, compares output with the `// expect:` lines in the test file; run with `sh`, so a clone without the executable bit still works |
 
 **Lexer.** Straightforward scanner. Two-character operators (`==`, `!=`, `<=`, `>=`) are matched
 before single characters, so `<=` never gets read as `<` followed by `=`.
@@ -174,9 +174,9 @@ registers and inlines the recursive call. Producing correct code was the goal he
 Compile time is the other direction: tinyc takes about 16 ms on that file, gcc about 39 ms, though
 tinyc's number includes `cc` doing the assembling and linking.
 
-## Three bugs this caught in itself
+## Four bugs this caught in itself
 
-All three were found by running it, and all three are the kind that a passing smoke test hides.
+All four were found by running it, and all are the kind that a passing smoke test hides.
 
 **1. `strdup` without a declaration silently truncated a pointer.** Building with `-std=c11` hid
 `strdup` behind a feature-test macro, so it was implicitly declared as returning `int`. On a 64-bit
@@ -195,6 +195,13 @@ against `int add(int a, int b)` compiled happily and printed a plausible number,
 argument was pushed and then ignored. A call to a function that does not exist produced a linker
 error (`undefined reference to 'nosuch'`) with no line number. Both are now compile errors with the
 line of the call.
+
+**4. The test runner worked here and not on a fresh clone.** `make test` ran
+`./tests/run_tests.sh`, which needs the executable bit. Files created through GitHub's web editor
+arrive as mode 100644, so cloning the published repository and running `make test` failed with
+`Permission denied`, even though the same command passed on the machine that built it. The fix is to
+stop depending on the mode bit: the Makefile now runs `sh tests/run_tests.sh`. Found by cloning the
+published repo and running its tests in the clone, which is now part of how this gets checked.
 
 ## Limits
 
